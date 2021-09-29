@@ -15,6 +15,8 @@ The nand chip is the Macronix MX30LF4G28AD ([PDF datasheet](https://www.mxic.com
 ## Setup
 The RPi (version B) PGIO pins were connected as below.
 
+![Connections RPi GPIO to NAND](https://github.com/jvandewiel/no-alexa/blob/main/pictures/nand_rpi_pins.svg)
+
 [pic]
 
 ## Code
