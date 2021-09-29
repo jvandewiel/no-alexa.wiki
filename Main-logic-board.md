@@ -1,0 +1,12 @@
+# Main logic board
+
+## Layout
+
+## Schematics
+
+## Component references
+
+## Testpads and connections
+
+
+
