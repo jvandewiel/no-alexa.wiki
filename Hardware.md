@@ -8,3 +8,8 @@ Apart from the casing and other passive bits, the dot consists of 2 PCBs (MIC an
 
 [mic brd]
 [mlb pcb]
+
+# Identified components
+The following components have been identified as far as datasheet and (likely) function 
+
+[id - identifier - function - datasheet]
