@@ -74,16 +74,18 @@ The RPi (version B) PGIO pins were connected as below.
 
 ![Connections RPi GPIO to NAND](https://github.com/jvandewiel/no-alexa/blob/main/pictures/nand_rpi_pins.svg)
 
-[pic]
-
 ## Code
+See [repo](https://github.com/jvandewiel/no-alexa/blob/main/nanddump/c/rpi-raw-nand-v3.c) and be warned that this is not done by a C coder.
 
 ## Results
+Fairly consistent dumps for e.g the first pages, but also "encoded", and extremely slow, ~500 mb/24hrs. No further action taken.
 
 # FT2232H
 ## Setup
 
 [pic]
+
 ## Code
+Modified version of [dumpflash](https://github.com/ohjeongwook/dumpflash), see repo.
 
 ## Results
