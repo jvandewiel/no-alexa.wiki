@@ -10,6 +10,33 @@ Apart from the casing and other passive bits, the dot consists of 2 PCBs (MIC an
 [mlb pcb]
 
 # Identified components
-The following components have been identified as far as datasheet and (likely) function 
+The following components have been identified as far as datasheet and (likely) function
 
-[id - identifier - function - datasheet]
+
+
+## MLB CPU side	
+
+| ID    | Component    | Marking         | Datasheet / documents | Function / notes |
+|-------|--------------|-----------------|-----------------------|------------------|
+| U5    |              | HOZ, 8 pins     |                       |                  |
+| U6    |              | 3T-AOJ, 5 pins  |                       |                  |
+| U7    |              | 4NF, 6 pins     |                       | Near spkr contacts |
+| U9    |              | 4NF, 6 pins     |                       | Near spkr contacts |
+| U13   | TAS2770      | TI 03AQ351 2770 | 20-W Audio Amplifier  | [Datasheet](thttps://www.ti.com/product/TAS2770) |
+| U29   | MX30LF4G28AD | D9PSZ           | 2Gb DDR3-1866 SDRAM   | [Datasheet](https://www.mxic.com.tw/en-us/products/NAND-Flash/SLC-NAND-Flash/Pages/spec.aspx?p=MX30LF4G28AD&m=SLC+NAND&n=PM2579) |
+| U509  | MTK8516      | MTK8516BAAA     | Mediatek CPU MT8615   |                  |
+| U27   | MX30LF4G28AD |                 | 4Gb NAND Flash        | [Datasheet](https://www.mxic.com.tw/Lists/Datasheet/Attachments/7805/MX30LF4G28AD,%203V,%204Gb,%20v1.2.pdf) |
+| Q1    |              | NABH3, 6 pins   | Near speaker contacts |                  |
+ 
+
+## MLB Flex cable side				
+
+| ID    | Component  | Marking        | Function / notes | Datasheet / documents |
+|-------|------------|----------------|------------------|-----------------------|
+| U2902 |            | S7OWD, 3 pins  |                  |                       |
+| U4    |            | 6DG            |                  |                       |
+| U23   |            | 02-19R, 8 pins |                  |                       |
+| U2    |            | 4NF, 6 pins    |                  |                       |
+| U8    |            | 3T-A22, 5 pins |                  |                       |
+
+
