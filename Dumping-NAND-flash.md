@@ -5,25 +5,29 @@ These are the attempts to get a dump of the firmware/software from the nand chip
 # NAND information
 The nand chip is the Macronix MX30LF4G28AD ([PDF datasheet](https://www.mxic.com.tw/Lists/Datasheet/Attachments/7805/MX30LF4G28AD,%203V,%204Gb,%20v1.2.pdf)). 
 
-**Key points:**
-Total size (4G chip)	4.294.967.296
-Page size	4.096
-OOB size	256
-Raw page	4.352
-Total number of pages	1.048.576
-Pages per block	64
-Blocksize (erase)	262.144
-Num blocks	16.384
+## Characteristics
 
-Total sectors	130.560
-Last LBA (from UART dump)	131.071
-Sector size (bytes)	32.768
-Sector size (pages)	8
+| Characteristics       |               |
+|-----------------------|---------------|
+| Total size (4G chip)  | 4.294.967.296 |
+| Page size             |         4.096 |
+| OOB size              |           256 |
+| Raw page              |         4.352 |
+| Total number of pages |     1.048.576 |
+| Pages per block       |            64 |
+| Blocksize (erase)     |       262.144 |
+| Num blocks            |        16.384 |
+| Total sectors         |       130.560 |
+| Last LBA (from UART)  |       131.071 |
+| Sector size (bytes)   |        32.768 |
+| Sector size (pages)   |             8 |
 	
-**GPT blocks**
-Last "block"	131072
-Bytes per "block"	32768
-Pages per "block"	8
+
+| GPT blocks        |        |
+|-------------------|--------|
+| Last "block"      | 131072 |
+| Bytes per "block" |  32768 |
+| Pages per "block" |      8 |
 
 From the UART logs, we can get the partition table information
 ```
