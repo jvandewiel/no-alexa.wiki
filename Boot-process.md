@@ -2,12 +2,14 @@
 
 ## BootROM
 * The Boot ROM's code is stored in the SoC itself.  
+* Takes values from eFuse as input.
+* Shows up as device `0e8d:0003` over USB (Linux `idVendor=0e8d, idProduct=0003`, Windows `USB\VID_0E8D&PID_0003`)
 * It loads the preloader.  
 
 ## Preloader
 * ...is stored in partitions `brhgptpl_[0-3]` (combined BootRomHeader + GuidPartitionTable + PreLoader).  
 * It has 4 nearly identical copies at fixed blocks 0, 16, 32, 48 (most likely the BROM has a way to verify them in order to avoid booting a corrupted copy stored in a bad block.)  
-* Obviously this bit of code is running while the device is in preloader mode: Linux USB `idVendor=0e8d, idProduct=2000` / Windows `USB\VID_0E8D&PID_2000`  
+* Obviously this bit of code is running while the device is in preloader mode: USB ID `0e8d:2000`
 * This has a short, sub-second timeout: unless a successful handshake happens quick enough the normal boot process proceeds.  
 * At start it can only use the tiny SRAM, so one of its main tasks is to initialize the DRAM.  
 * It also decides which slot to boot (A or B) based on the few bytes stored in the `misc` partition:
@@ -18,23 +20,29 @@ NAND INFO:nand_bread 245: blknr:0xA00,  blks:0x1
 
 ## Little Kernel
 * ...is stored in the `lk_[ab]` partitions.  
+* It loads and initializes the Trusted Execution Environment (TEE) first.
 * This is where the device becomes 'self-aware': it reads its own details from the `idme_nand` partiton.  
-* If the Action (Uber) button is pressed then it provides the interface for the `fastboot` mode.  
+* If the Action (Uber) button is pressed then it provides the interface for the `fastboot` mode: USB ID `0bb4:0c01`  
 * Otherwise it continues to normal (or recovery) boot mode by loading the kernel.  
-* (Also contains cryptographic checks to prevent test devices -e.g. evt, dvt, pvt- mixed with the production code/environment.)  
+* (Also contains cryptographic checks to prevent test devices -e.g. dvt, evt, hvt- mixed with the production code/environment.)  
+
+## Trusted Execution Environment
+* ...is stored in the `tee[12]` partitions.
+* Provides the ARM TrustZone (ATZ).
+* (As a side-effect it blocks direct access to certain resources for the 'regular' OS.)
 
 ## Android kernel
 * ...is stored in the `boot_[ab]` partitons.  
 * Starts the actual OS kernel, then control can optionally be passed to the contents of an initial ramdrive (initcpio).  
-* The latter can be extracted from the single binary blob using the `unpackbootimg` tool found [here](https://github.com/anestisb/android-unpackbootimg).  
+* (The latter can be extracted from the single binary blob using the `unpackbootimg` tool found [here](https://github.com/anestisb/android-unpackbootimg).)  
 * The initrd seems to provide the `recovery` mode for Android.  
 * (It's unclear yet how that's triggered and also its usefulness - given the fact it's a headless device with no display to show graphics on.)  
 
 ## Root filesystem
-* Finally the read-only root filesystem gets mounted through a couple of abstraction layers...  
-* Most of the NAND flash is allocated to the `userdata` (GPT) partition. This partition contains a UBI overlay with multiple volumes in it (UBI is only used as a storage layer here: provides wear-leveling + adds an extra layer of CRC protection).  
+* Finally the read-only root filesystem gets mounted through a few layers...  
+* Most of the NAND flash is allocated to the `userdata` (GPT) partition. This partition contains a UBI overlay with multiple volumes in it (UBI is only used as a storage layer here: it provides wear-leveling + adds an extra layer of CRC protection).  
 * Two of the dynamic volumes are `system_[ab]` (one copy for each slot).
-* The kernel is told to export these volumes as block devices. That way the (partially LZ4 compressed) squashfs filesystem becomes mountable (readable).  
+* The kernel is told to export this volume as a block device. That way the (partially LZ4 compressed) squashfs filesystem becomes mountable (readable).  
 * The device also runs an `android-verity` signature check on the image before starting `/init`.  
 * All the above results in this part of the kernel command line seen in the logs:
 ```
@@ -43,13 +51,13 @@ androidboot.veritymode=enforcing androidboot.slot_suffix=_a rootwait ro init=/in
 
 ## Miscellanous bits
 * It seems like Amazon locked down the device quite well: the root filesystem's integrity is protected by a dm_verity checksum and the steps leading up to that point seem to be signed as well. (TBD: check if we can shorten this as AVB 1.0 is in effect.)  
-* There's a Bad Block Table (along with its backup copy) at the end of the image. Inside of it all blocks were set as healthy though.  
+* There's a Bad Block Table (along with its backup copy) at the end of the image. Inside of the dump I checked all blocks were set as healthy though.  
 
 
 ---
 
 ## GPT partition layout
-The LBA sector size is 4KiB, the image starts at LBA 2, but the protective MBR is incorrectly only 512 bytes in size. The latter makes validation/parsing fail in most standard partitioning tools. One exception is [this](https://github.com/yudihirata/readgpt) tiny utility:
+The LBA sector size is 4KiB, the GPT starts at LBA 2, but the protective MBR is incorrectly only 512 bytes in size. The latter makes validation/parsing fail in most standard partitioning tools. One exception is [this](https://github.com/yudihirata/readgpt) tiny utility:
 ```
 $ ./readgpt -f gpt.bin
     0 |       brhgptpl_0 |  0x00000000-0x0000003F  |         256K
@@ -71,7 +79,28 @@ $ ./readgpt -f gpt.bin
    16 |          persist |  0x00003680-0x00003E7F  |        8192K
    17 |         userdata |  0x00003E80-0x0001FDFF  |      458240K
 ```
-(The tool being beta, got the UUIDs wrong. But those were irrelevant so deleted them.)
+(The tool being beta, got the UUIDs wrong. Found those irrelevant so cut them from the output for brevity.)
+
+If `lsblk` would be able to handle MTD devices then its output would look something like the following:
+```
+NAME                  SIZE TYPE           MOUNTPOINTS
+mtd                   512M mtd
+├─mtd0                256K part
+├─mtd1                768K part
+...
+├─mtd16                 8M part
+| └─ubi0	        8M ubi
+|   └─persist         1.4M ubifs          /persist
+└─mtd17             449.5M part
+  └─ubi1            449.5M ubi
+    ├─ubiblock1_0   130.3M ubiblock
+    | └─dm-0        130.3M android-verity
+    |   └─system_a  130.3M squashfs	  /
+    ├─ubiblock1_1   130.3M ubiblock
+    ├─cache           3.7M ubifs          /cache
+    └─userdata        142M ubifs          /data
+```
+
 
 ## Exploring contents of the flash dump under Linux
 Notes:
@@ -91,7 +120,7 @@ mtd19: 1c180000 00040000 "NAND simulator partition 17"
 [ WARNING: your MTD indexes might be different! ]
 
 # modprobe mtdblock
-# dd if=DATA.bin bs=256k of=/dev/mtdblock18 skip=218
+# dd if=DATA.bin bs=256k of=/dev/mtdblock18 skip=218 count=32
 # dd if=DATA.bin bs=256k of=/dev/mtdblock19 skip=250
 # modprobe ubi mtd=/dev/mtd18,4096,4,0 mtd=/dev/mtd19,4096,20,1 block=1,0 block=1,1
 # modprobe ubifs
