@@ -3,7 +3,7 @@
 # Scrambling
 Specific bit patterns can cause interference between NAND cells, which leads to decreased read reliability. To minimize that effect data gets stored randomized (scrambled) on chip by applying a pseudorandom XOR mask to each page.
 
-These XOR bit patterns are sections of the [PRBS-15](https://en.wikipedia.org/wiki/Pseudorandom_binary_sequence) sequence (X^15 + X^14 + 1 or 0xC001/49153) with seed values commonly in use in the industry ([0x576A, 0x05E8, 0x629D,...](https://github.com/team-eureka/eureka_linux/blob/master/arch/arm/mach-berlin/modules/nfc/prbs15.c#L438) or often written in a bit-reversed form as [0x2B75, 0x0BD0, 0x5CA3,...](https://github.com/yuq/sunxi-nfc-mtd/blob/master/nfc.c#L251)). Patterns repeat after 64 pages (erase block), so only the first 64 seeds are used.
+These XOR bit patterns are sections of the [PRBS-15](https://en.wikipedia.org/wiki/Pseudorandom_binary_sequence) sequence (X^15 + X^14 + 1 or 0xC001/49153) with seed values commonly in use in the industry ([0x576A, 0x05E8, 0x629D,...](https://github.com/team-eureka/eureka_linux/blob/master/arch/arm/mach-berlin/modules/nfc/prbs15.c#L438) or often written in a bit-reversed form as [0x2B75, 0x0BD0, 0x5CA3,...](https://github.com/yuq/sunxi-nfc-mtd/blob/master/nfc.c#L251). One caveat here is someone at Mediatek must have made a typo and as a result products use 0x484F instead of 0x48F4 for the 23rd value.). Patterns repeat after 64 pages (1 erase block), so only the first 64 seeds are used.
 
 Also the NAND Flash Interface in this SoC seems to have a register too small to fit an entire page. As a result every page (of 4352 bytes) gets processed as 4 partial pages (chunks/subpages of 1088 bytes) using the same XOR mask.
 
