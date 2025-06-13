@@ -1,22 +1,27 @@
+(This is believed to be correct for MX30LF4G28AD storage. We have records of devices being shipped with MT29F4G08ABAFA chips. Other chips might be organized in a different way, although that's not too likely.)
+
 # Scrambling
-The data on the NAND flash is scrambled by applying XOR masks to every quarter of a page (often referred to as _chunk_, 1024 bytes of data + 64 bytes of OOB). It's the same mask for all 4 chunks within a page and masks repeat after 64 pages (seems to restart with every erase block).
+Specific bit patterns can cause interference between NAND cells, which leads to decreased read reliability. To minimize that effect data gets stored randomized (scrambled) on chip by applying a pseudorandom XOR mask to each page.
 
-For the image at hand the XOR masks could be recovered using statistical analysis.
+These XOR bit patterns are sections of the [PRBS-15](https://en.wikipedia.org/wiki/Pseudorandom_binary_sequence) sequence (X^15 + X^14 + 1 or 0xC001/49153) with seed values commonly in use in the industry ([0x576A, 0x05E8, 0x629D,...](https://github.com/team-eureka/eureka_linux/blob/master/arch/arm/mach-berlin/modules/nfc/prbs15.c#L438) or often written in a bit-reversed form as [0x2B75, 0x0BD0, 0x5CA3,...](https://github.com/yuq/sunxi-nfc-mtd/blob/master/nfc.c#L251)). Patterns repeat after 64 pages (erase block), so only the first 64 seeds are used.
 
-(For now we consider these masks as 'random' but their characteristics seem to suggest otherwise.)
+Also the NAND Flash Interface in this SoC seems to have a register too small to fit an entire page. As a result every page (of 4352 bytes) gets processed as 4 partial pages (chunks/subpages of 1088 bytes) using the same XOR mask.
+
+(For the image at hand the XOR masks were initially recovered using statistical analysis. Then the LFSR pattern was misidentified as a 120 bit one.)
 
 
 # ECC
 A few bit errors are expected in some of the pages due to the nature of raw NANDs. These occasional bitflips get corrected by the hardware ECC controller of the SOC.
 
-The MT8516 does it in 1024 byte chunks at a time for 4K page sizes. The BCH codec uses the following parameters: `t=32, prim_poly=17475`
+The MT8516 does it in 1024 byte chunks at a time for 4K page sizes. The BCH codec uses the following parameters: `t=32, prim_poly=17475` (m=14, n=16383 implied)
 
 The first 8 unused bytes of the OOB/spare area also get included in the calculation.
 
-The integrated ECC controller seems to read bits in the 'opposite order'. That means each byte of the flash dump image has to be reversed temporarily for the error correction step, then back.
+The integrated ECC controller seems to read bits in the 'wrong order'. That means each byte of the flash dump image has to be reversed temporarily for the error correction step, then back.
 
 (The primitive polynomial thus turns out to be `X^14 + X^10 + X^6 + X + 1`, or 100010001000011 in binary, 0x4443, or [042103](https://web.eecs.utk.edu/~jplank/plank/papers/CS-07-593/primitive-polynomial-table.txt) in octal representation. As per the [MATLAB Help Center](https://www.mathworks.com/help/comm/ref/bchgenpoly.html#mw_69c86760-c7e4-4fae-afa7-183a15eb94c8) that is the default for GF(2^14).)
 
+A simple decoder can be found [here](https://github.com/gilderchuck/mt8167_correct_ecc).
 
 ---
 (Left the notes here from earlier below. Please note those parameters apply to other SOCs using 512 byte chunks: `t=12, prim_poly=8219`)
