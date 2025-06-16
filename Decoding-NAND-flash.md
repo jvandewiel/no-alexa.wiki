@@ -7,8 +7,7 @@ These XOR bit patterns are sections of the [PRBS-15](https://en.wikipedia.org/wi
 
 Also the NAND Flash Interface in this SoC seems to have a register too small to fit an entire page. As a result every page (of 4352 bytes) gets processed as 4 partial pages (chunks/subpages of 1088 bytes) using the same XOR mask.
 
-(For the image at hand the XOR masks were initially recovered using statistical analysis. Then the LFSR pattern was misidentified as a 120 bit one.)
-
+(For the image at hand the XOR masks were initially recovered using statistical analysis. Then the pattern was misidentified as a 120 bit LFSR. The latter turned out to be 8 cycles of PRBS-15 - which does not end on byte boundary so each cycle starts shifted by an additional bit.)
 
 # ECC
 A few bit errors are expected in some of the pages due to the nature of raw NANDs. These occasional bitflips get corrected by the hardware ECC controller of the SOC.
@@ -21,7 +20,7 @@ The integrated ECC controller seems to read bits in the 'wrong order'. That mean
 
 (The primitive polynomial thus turns out to be `X^14 + X^10 + X^6 + X + 1`, or 100010001000011 in binary, 0x4443, or [042103](https://web.eecs.utk.edu/~jplank/plank/papers/CS-07-593/primitive-polynomial-table.txt) in octal representation. As per the [MATLAB Help Center](https://www.mathworks.com/help/comm/ref/bchgenpoly.html#mw_69c86760-c7e4-4fae-afa7-183a15eb94c8) that is the default for GF(2^14).)
 
-A simple decoder can be found [here](https://github.com/gilderchuck/mt8167_correct_ecc).
+Simple decoders can be found [here](https://github.com/gilderchuck/mtk-nand-utils).
 
 ---
 (Left the notes here from earlier below. Please note those parameters apply to other SOCs using 512 byte chunks: `t=12, prim_poly=8219`)
