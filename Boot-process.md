@@ -107,22 +107,23 @@ Notes:
 * DATA.bin in the example should be the ECC corrected dump, with OOB data removed already.  
 * UBI requires an MTD device having the same characteristics as the NAND chip (4K pages, 256K erase blocks, 512M capacity), we can simulate that using a RAM-backed `nandsim` device.  
 * Some commands of `mtd-utils` are known to fail on certain page+OOB size combinations on simulated devices... so `mtdblock` module comes to the rescue: it makes easy to access effective page contents (so we can ignore the OOB area).  
-* Only the last 2 GPT partitions contain mountable filesystems; in order to match the exact size of the last partition on the real device we are going to create them all, just for padding.  
+* Only the last 2 GPT partitions contain mountable filesystems; in order to match the exact size of the last partition on the real device we are going to create an empty in front, just for padding.  
 * On some systems Linux exports actual hardware MTD devices (system firmware), also the `dd` commands below are being ran with unrestricted privileges. Which means there's a tiny chance you can accidentally overwrite your system BIOS, which might render your computer unbootable. **Please think twice,** double-check the mtd indexes for your machine and **only ever write to simulated MTD partitions.**
 ```
 $ sudo -s
-# modprobe nandsim id_bytes=0xc2,0xdc,0x90,0xa6 parts=1,3,6,6,1,7,8,1,7,8,1,7,20,61,20,61,32
+# modprobe nandsim id_bytes=0xc2,0xdc,0x90,0xa6 parts=218,32
 
 # cat /proc/mtd
-...
-mtd18: 00800000 00040000 "NAND simulator partition 16"
-mtd19: 1c180000 00040000 "NAND simulator partition 17"
+dev:    size   erasesize  name
+mtd0: 03680000 00040000 "NAND simulator partition 0"
+mtd1: 00800000 00040000 "NAND simulator partition 1"
+mtd2: 1c180000 00040000 "NAND simulator partition 2"
 [ WARNING: your MTD indexes might be different! ]
 
 # modprobe mtdblock
-# dd if=DATA.bin bs=256k of=/dev/mtdblock18 skip=218 count=32
-# dd if=DATA.bin bs=256k of=/dev/mtdblock19 skip=250
-# modprobe ubi mtd=/dev/mtd18,4096,4,0 mtd=/dev/mtd19,4096,20,1 block=1,0 block=1,1
+# dd if=DATA.bin bs=256k of=/dev/mtdblock1 skip=218 count=32
+# dd if=DATA.bin bs=256k of=/dev/mtdblock2 skip=250
+# modprobe ubi mtd=/dev/mtd1,4096,4,0 mtd=/dev/mtd2,4096,20,1 block=1,0 block=1,1
 # modprobe ubifs
 # mkdir -pv /mnt/{persist,userdata,cache,system_a,system_b}
 # mount -t ubifs ubi0:persist /mnt/persist
