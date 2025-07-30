@@ -1,4 +1,4 @@
-(This is believed to be correct for MX30LF4G28AD storage. We have records of devices being shipped with MT29F4G08ABAFA chips. Other chips might be organized in a different way, although that's not too likely.)
+(This is believed to be correct for MX30LF4G28AD storage. We also have records of devices being shipped with MT29F4G08ABAFA and TC58NVG2S0HTA00 chips. Other chips might be organized in a different way, although that's not too likely.)
 
 # Scrambling
 Specific bit patterns can cause interference between NAND cells, which leads to decreased read reliability. To minimize that effect data gets stored randomized (scrambled) on chip by applying a pseudorandom XOR mask to each page.
